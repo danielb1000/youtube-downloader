@@ -1,10 +1,15 @@
 // Function to inject the download UI
 function injectDownloadButton() {
-  // Try to find the subscribe button container (often inside #owner)
+  // If we already injected, do nothing
+  if (document.getElementById("yt-dl-container")) {
+    return;
+  }
+
+  const isShorts = window.location.pathname.startsWith("/shorts/");
   const ownerContainer = document.querySelector("#owner");
 
-  // If we already injected or the container isn't there, do nothing
-  if (!ownerContainer || document.getElementById("yt-dl-container")) {
+  // If it's a regular video and the container isn't ready, wait.
+  if (!isShorts && !ownerContainer) {
     return;
   }
 
@@ -13,7 +18,17 @@ function injectDownloadButton() {
   container.id = "yt-dl-container";
   container.style.display = "flex";
   container.style.alignItems = "center";
-  container.style.marginLeft = "12px";
+
+  if (isShorts) {
+    // For Shorts, inject a floating button in the top right to avoid breaking the complex vertical UI
+    container.style.position = "fixed";
+    container.style.top = "80px";
+    container.style.right = "20px";
+    container.style.zIndex = "9999";
+  } else {
+    // For standard videos, put it next to the subscribe button
+    container.style.marginLeft = "12px";
+  }
 
   // Create download button
   const dl_btn = document.createElement("button");
@@ -22,12 +37,15 @@ function injectDownloadButton() {
   dl_btn.style.borderRadius = "18px";
   dl_btn.style.background = "#f1f1f1"; // Button colour
   dl_btn.style.color = "#0f0f0f"; // Button text colour
-  dl_btn.style.border = "none"; // Removes the border
-  dl_btn.style.fontWeight = "500"; // Bold text
-  dl_btn.style.cursor = "pointer"; // Changes cursor to pointer on hover
+  dl_btn.style.border = "none";
+  dl_btn.style.fontWeight = "500";
+  dl_btn.style.cursor = "pointer";
   dl_btn.style.fontFamily = "Roboto, Arial, sans-serif";
   dl_btn.style.fontSize = "14px";
-  dl_btn.style.transition = "background-color 0.2s"; // Smooth transition for hover effect
+  dl_btn.style.transition = "background-color 0.2s";
+  if (isShorts) {
+    dl_btn.style.boxShadow = "0 4px 6px rgba(0,0,0,0.3)";
+  }
 
   // Hover effect
   dl_btn.addEventListener("mouseover", () => dl_btn.style.background = "#d9d9d9");
@@ -41,34 +59,48 @@ function injectDownloadButton() {
 
   container.appendChild(dl_btn);
 
-  // Append to the owner container next to the subscribe button
-  ownerContainer.appendChild(container);
+  if (isShorts) {
+    // Append floating button directly to the body
+    document.body.appendChild(container);
+  } else {
+    // Append to the owner container next to the subscribe button
+    ownerContainer.appendChild(container);
+  }
 }
 
-// YouTube is an SPA, page navigation doesn't trigger a full reload.
-// We must observe DOM mutations to know when a video page loads.
-const observer = new MutationObserver((mutations) => {
-  // Only try to inject if we are on a video watch page
-  if (window.location.pathname === "/watch") {
+// Check if we are on a valid page to inject
+function isValidPage() {
+  return window.location.pathname === "/watch" || window.location.pathname.startsWith("/shorts/");
+}
+
+// Observe DOM mutations
+const observer = new MutationObserver(() => {
+  if (isValidPage()) {
     injectDownloadButton();
+  } else {
+    // If we navigate away to home page, remove the floating button if it exists
+    const existing = document.getElementById("yt-dl-container");
+    if (existing && existing.style.position === "fixed") {
+      existing.remove();
+    }
   }
 });
 
-// Observe the document body for any changes
-observer.observe(document.body, {
-  childList: true,
-  subtree: true
-});
+observer.observe(document.body, { childList: true, subtree: true });
 
-// Also try to inject immediately in case the script loads exactly when the page does
-if (window.location.pathname === "/watch") {
+// Try injecting immediately
+if (isValidPage()) {
   injectDownloadButton();
 }
 
-// YouTube also fires a specific event when navigating between videos
+// Listen to YouTube navigation events
 document.addEventListener("yt-navigate-finish", () => {
-  if (window.location.pathname === "/watch") {
+  // Remove existing button on navigation to ensure it re-attaches correctly
+  const existing = document.getElementById("yt-dl-container");
+  if (existing) existing.remove();
+
+  if (isValidPage()) {
     setTimeout(injectDownloadButton, 500);
-    setTimeout(injectDownloadButton, 2000); // Retry for slower connections
+    setTimeout(injectDownloadButton, 2000); // Retry in case content loads slowly
   }
 });
