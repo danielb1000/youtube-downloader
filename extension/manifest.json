@@ -3,6 +3,14 @@
   "name": "YouTube Downloader",
   "version": "1.0",
   "description": "Download YouTube videos directly from the browser.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "youtubedownloader@daniel.personal",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
+  },
   "action": {
     "default_title": "YouTube Downloader"
   },
