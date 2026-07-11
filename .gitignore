@@ -1,0 +1,10 @@
+# Ignore downloaded executables
+host/yt-dlp.exe
+
+# Ignore temporary installation files
+host/temp.reg
+host/temp.ps1
+
+# Ignore zipped extension files
+*.zip
+*.xpi
