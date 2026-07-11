@@ -6,13 +6,11 @@ It uses the browser and a custom Windows Registry shortcut to automatically laun
 
 ## How to Install on a New PC
 
-1. **Clone or Download this Repository** to a safe folder on your computer (e.g., `Documents\YouTubeDownloader`).
-2. Go to the `host/` folder and double-click `install.bat`.
-   * *This will automatically download the latest `yt-dlp.exe` to the folder and register the `ytdl:` custom protocol in your Windows Registry.*
-3. **Install the Extension**:
-   * Go to the **Releases** section of this GitHub repository.
-   * Download the latest `.xpi` file.
-   * Drag and drop the `.xpi` file directly into Firefox to install it
+1. Go to the **Releases** section of this GitHub repository.
+2. Download the `host.zip` file and extract it to a safe, permanent folder on your computer (e.g., `Documents\YouTubeDownloader`).
+3. Open the extracted folder and double-click `install.bat`.
+   * *This will automatically download the latest `yt-dlp.exe` and register the `ytdl:` shortcut in your Windows Registry.*
+4. Download the `.xpi` file from the Releases page and drag and drop it directly into Firefox to install the extension.
 
 ## Usage
 Click the new "Download Video" button injected next to the Subscribe button to download the video.
