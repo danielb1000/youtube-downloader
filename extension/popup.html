@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="utf-8">
+  <style>
+    body {
+      width: 300px;
+      margin: 0;
+      padding: 16px;
+      font-family: 'Roboto', Arial, sans-serif;
+      background-color: #0f0f0f;
+      color: #f1f1f1;
+    }
+
+    h2 {
+      margin: 0 0 16px 0;
+      font-size: 16px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      background-color: #3ea6ff;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .alert {
+      background-color: rgba(255, 0, 0, 0.1);
+      /* border-left: 4px solid #ff0000; */
+      padding: 10px 12px;
+      margin-bottom: 16px;
+      font-size: 13px;
+      border-radius: 4px;
+    }
+
+    .alert strong {
+      display: block;
+      color: #ff4e4e;
+      margin-bottom: 4px;
+    }
+
+    .tips {
+      background-color: rgba(255, 255, 255, 0.05);
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+    }
+
+    .tips h3 {
+      margin: 0 0 8px 0;
+      font-size: 14px;
+      color: #aaaaaa;
+    }
+
+    .tips ul {
+      margin: 0;
+      padding-left: 20px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .tips li {
+      margin-bottom: 6px;
+    }
+
+    button {
+      width: 100%;
+      background-color: #f1f1f1;
+      color: #0f0f0f;
+      border: none;
+      padding: 10px;
+      border-radius: 18px;
+      font-weight: 500;
+      font-size: 14px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background-color 0.2s;
+    }
+
+    button:hover {
+      background-color: #d9d9d9;
+    }
+
+    .github-link {
+      display: block;
+      text-align: center;
+      margin-top: 12px;
+      color: #3ea6ff;
+      text-decoration: none;
+      font-size: 13px;
+    }
+
+    .github-link:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+
+<body>
+  <h2><span class="status-dot"></span> YouTube Downloader</h2>
+
+  <div class="alert">
+    <strong>⚠️ Host Script Required</strong>
+    The download buttons on YouTube will not work unless you have run <code>install.bat</code> from inside the
+    <code>host</code> folder.
+  </div>
+  <a href="https://github.com/danielb1000/youtube-downloader/releases" target="_blank" class="github-link">
+    Download Latest Host Script (GitHub)
+  </a>
+
+  <div class="tips">
+    <h3>Tips</h3>
+    <ul>
+      <li><strong>Audio-only Shorts:</strong> Right-click the download button on a Short to download its
+        <code>.mp3</code> audio instead.
+      </li>
+    </ul>
+  </div>
+
+  <button id="open-folder-btn">Open Downloads Folder</button>
+
+
+
+  <script src="popup.js"></script>
+</body>
+
+</html>

@@ -25,6 +25,16 @@ for /f "tokens=1,* delims=:" %%A in ("%INPUT%") do (
     set "URL=%%B"
 )
 
+:: Intercept special commands from the extension popup
+:: popup.js calls "ytdl:openfolder:" which results in the following: 
+:: Quality: openfolder
+:: URL: empty
+if "%QUALITY%"=="openfolder" (
+    if not exist "%USERPROFILE%\Downloads\YouTubeDownloads" mkdir "%USERPROFILE%\Downloads\YouTubeDownloads"
+    explorer "%USERPROFILE%\Downloads\YouTubeDownloads"
+    exit /b
+)
+
 :: Remove any trailing slash that browsers sometimes append
 if "%URL:~-1%"=="/" set "URL=%URL:~0,-1%"
 

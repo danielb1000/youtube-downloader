@@ -12,7 +12,8 @@
     }
   },
   "action": {
-    "default_title": "YouTube Downloader"
+    "default_title": "YouTube Downloader",
+    "default_popup": "popup.html"
   },
   "content_scripts": [
     {
