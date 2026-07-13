@@ -8,3 +8,6 @@ host/temp.ps1
 # Ignore zipped extension files
 *.zip
 *.xpi
+
+# Ignore build output directory
+dist/

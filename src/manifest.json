@@ -1,32 +1,38 @@
 {
   "manifest_version": 3,
   "name": "YouTube Downloader",
-  "version": "1.1",
+  "version": "1.2",
   "description": "Download YouTube videos directly from the browser.",
   "browser_specific_settings": {
     "gecko": {
       "id": "youtubedownloader@daniel.personal",
       "data_collection_permissions": {
-        "required": ["none"]
+        "required": [
+          "none"
+        ]
       }
     }
   },
   "icons": {
-    "48": "icon_48.png",
-    "128": "icon_128.png"
+    "48": "icons/icon_48.png",
+    "128": "icons/icon_128.png"
   },
   "action": {
     "default_title": "YouTube Downloader",
     "default_popup": "popup.html",
     "default_icon": {
-      "48": "icon_48.png",
-      "128": "icon_128.png"
+      "48": "icons/icon_48.png",
+      "128": "icons/icon_128.png"
     }
   },
   "content_scripts": [
     {
-      "matches": ["*://*.youtube.com/*"],
-      "js": ["content.js"]
+      "matches": [
+        "*://*.youtube.com/*"
+      ],
+      "js": [
+        "content.js"
+      ]
     }
   ]
 }
