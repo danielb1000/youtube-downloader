@@ -20,6 +20,16 @@ if not exist yt-dlp.exe (
     echo yt-dlp.exe already exists, skipping download.
 )
 
+if not exist ffmpeg.exe (
+    echo Downloading ffmpeg.exe... ^(this might take a minute^)
+    powershell -Command "Invoke-WebRequest -Uri 'https://github.com/yt-dlp/FFmpeg-Builds/releases/latest/download/ffmpeg-master-latest-win64-gpl.zip' -OutFile 'ffmpeg.zip'; Expand-Archive -Path 'ffmpeg.zip' -DestinationPath 'ffmpeg_temp' -Force; Copy-Item 'ffmpeg_temp\ffmpeg-master-latest-win64-gpl\bin\ffmpeg.exe' -Destination 'ffmpeg.exe'; Remove-Item -Recurse -Force 'ffmpeg_temp'; Remove-Item 'ffmpeg.zip'"
+    if not exist ffmpeg.exe (
+        echo Failed to download ffmpeg.exe. Time range cutting will be disabled.
+    )
+) else (
+    echo ffmpeg.exe already exists, skipping download.
+)
+
 echo.
 echo Registering custom protocol ytdl:// ...
 set "SCRIPT_PATH=%~dp0download.bat"

@@ -1,3 +1,10 @@
+// Helper function to format seconds into M:SS
+function formatTime(seconds) {
+  const m = Math.floor(seconds / 60);
+  const s = Math.floor(seconds % 60);
+  return `${m}:${s < 10 ? '0' : ''}${s}`;
+}
+
 // Function to inject the download UI
 function injectDownloadButton() {
   const isShorts = window.location.pathname.startsWith("/shorts/");
@@ -49,13 +56,13 @@ function injectDownloadButton() {
       // Left-Click: Best Quality
       dl_btn.addEventListener("click", (e) => {
         e.preventDefault();
-        window.location.href = `ytdl:best:${window.location.href}`;
+        window.location.href = `ytdl:best:none:${window.location.href}`;
       });
 
       // Right-Click: Audio Only
       dl_btn.addEventListener("contextmenu", (e) => {
         e.preventDefault(); // Prevent standard right-click menu
-        window.location.href = `ytdl:audio:${window.location.href}`;
+        window.location.href = `ytdl:audio:none:${window.location.href}`;
       });
 
       container.appendChild(dl_btn);
@@ -120,13 +127,100 @@ function injectDownloadButton() {
     format_select.addEventListener("mouseover", () => format_select.style.background = "#d9d9d9");
     format_select.addEventListener("mouseout", () => format_select.style.background = "#f1f1f1");
 
+    // Start Button
+    const startBtn = document.createElement("button");
+    startBtn.textContent = "[Set Start]";
+    startBtn.style.padding = "12px";
+    startBtn.style.marginLeft = "8px";
+    startBtn.style.borderRadius = "18px";
+    startBtn.style.background = "#f1f1f1";
+    startBtn.style.color = "#0f0f0f";
+    startBtn.style.border = "none";
+    startBtn.style.fontWeight = "500";
+    startBtn.style.cursor = "pointer";
+    startBtn.style.fontFamily = "Roboto, Arial, sans-serif";
+    startBtn.style.fontSize = "14px";
+    startBtn.style.transition = "background-color 0.2s";
+
+    let startTime = "";
+    startBtn.addEventListener("mouseover", () => startBtn.style.background = "#d9d9d9");
+    startBtn.addEventListener("mouseout", () => startBtn.style.background = "#f1f1f1");
+    startBtn.addEventListener("click", () => {
+      const vid = document.querySelector("video");
+      if (vid) {
+        startTime = Math.floor(vid.currentTime);
+        startBtn.textContent = `Start: ${formatTime(startTime)}`;
+      }
+    });
+
+    // End Button
+    const endBtn = document.createElement("button");
+    endBtn.textContent = "[Set End]";
+    endBtn.style.padding = "12px";
+    endBtn.style.marginLeft = "4px";
+    endBtn.style.borderRadius = "18px";
+    endBtn.style.background = "#f1f1f1";
+    endBtn.style.color = "#0f0f0f";
+    endBtn.style.border = "none";
+    endBtn.style.fontWeight = "500";
+    endBtn.style.cursor = "pointer";
+    endBtn.style.fontFamily = "Roboto, Arial, sans-serif";
+    endBtn.style.fontSize = "14px";
+    endBtn.style.transition = "background-color 0.2s";
+
+    let endTime = "";
+    endBtn.addEventListener("mouseover", () => endBtn.style.background = "#d9d9d9");
+    endBtn.addEventListener("mouseout", () => endBtn.style.background = "#f1f1f1");
+    endBtn.addEventListener("click", () => {
+      const vid = document.querySelector("video");
+      if (vid) {
+        endTime = Math.floor(vid.currentTime);
+        endBtn.textContent = `End: ${formatTime(endTime)}`;
+      }
+    });
+
+    // Clear Button
+    const clearBtn = document.createElement("button");
+    clearBtn.textContent = "[Clear]";
+    clearBtn.style.padding = "12px";
+    clearBtn.style.marginLeft = "4px";
+    clearBtn.style.borderRadius = "18px";
+    clearBtn.style.background = "#f1f1f1";
+    clearBtn.style.color = "#0f0f0f";
+    clearBtn.style.border = "none";
+    clearBtn.style.fontWeight = "500";
+    clearBtn.style.cursor = "pointer";
+    clearBtn.style.fontFamily = "Roboto, Arial, sans-serif";
+    clearBtn.style.fontSize = "14px";
+    clearBtn.style.transition = "background-color 0.2s";
+
+    clearBtn.addEventListener("mouseover", () => clearBtn.style.background = "#d9d9d9");
+    clearBtn.addEventListener("mouseout", () => clearBtn.style.background = "#f1f1f1");
+    clearBtn.addEventListener("click", () => {
+      startTime = "";
+      endTime = "";
+      startBtn.textContent = "[Set Start]";
+      endBtn.textContent = "[Set End]";
+    });
+
     dl_btn.addEventListener("click", () => {
       const quality = format_select.value;
-      window.location.href = `ytdl:${quality}:${window.location.href}`;
+      let timeQuery = "none";
+      if (startTime !== "" && endTime !== "") {
+          timeQuery = `*${startTime}-${endTime}`;
+      } else if (startTime !== "") {
+          timeQuery = `*${startTime}-inf`;
+      } else if (endTime !== "") {
+          timeQuery = `*0-${endTime}`;
+      }
+      window.location.href = `ytdl:${quality}:${timeQuery}:${window.location.href}`;
     });
 
     container.appendChild(dl_btn);
     container.appendChild(format_select);
+    container.appendChild(startBtn);
+    container.appendChild(endBtn);
+    container.appendChild(clearBtn);
     ownerContainer.appendChild(container);
   }
 }
