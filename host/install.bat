@@ -30,6 +30,16 @@ if not exist ffmpeg.exe (
     echo ffmpeg.exe already exists, skipping download.
 )
 
+if not exist deno.exe (
+    echo Downloading deno.exe...
+    powershell -Command "Invoke-WebRequest -Uri 'https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip' -OutFile 'deno.zip'; Expand-Archive -Path 'deno.zip' -DestinationPath 'deno_temp' -Force; Copy-Item 'deno_temp\deno.exe' -Destination 'deno.exe'; Remove-Item -Recurse -Force 'deno_temp'; Remove-Item 'deno.zip'"
+    if not exist deno.exe (
+        echo Failed to download deno.exe. Some YouTube formats may fail to extract.
+    )
+) else (
+    echo deno.exe already exists, skipping download.
+)
+
 echo.
 echo Registering custom protocol ytdl:// ...
 set "SCRIPT_PATH=%~dp0download.bat"

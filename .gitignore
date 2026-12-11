@@ -1,6 +1,7 @@
 # Ignore downloaded executables
 host/yt-dlp.exe
 host/ffmpeg.exe
+host/deno.exe
 
 # Ignore temporary installation files
 host/temp.reg
