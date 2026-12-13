@@ -5,6 +5,112 @@ function formatTime(seconds) {
   return `${m}:${s < 10 ? '0' : ''}${s}`;
 }
 
+// Helper to format seconds into a filename-safe timestamp (e.g. 1m23.45s)
+function formatFrameTimestamp(seconds) {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = (seconds % 60).toFixed(2).padStart(5, "0");
+  if (h > 0) {
+    return `${h}h${String(m).padStart(2, "0")}m${s}s`;
+  }
+  return `${m}m${s}s`;
+}
+
+// Sanitize text for safe cross-platform filenames
+function sanitizeFilename(name) {
+  const cleaned = (name || "")
+    .trim()
+    .replace(/[<>:"/\\|?*\x00-\x1F]/g, "_")
+    .replace(/\s+/g, " ")
+    .slice(0, 80);
+  return cleaned || "youtube-frame";
+}
+
+// Locate the active YouTube player <video> element
+function getActiveVideo(root = null) {
+  if (root) {
+    return (
+      root.querySelector("video.html5-main-video") ||
+      root.querySelector("video") ||
+      document.querySelector("ytd-shorts video.html5-main-video") ||
+      document.querySelector("video.html5-main-video") ||
+      document.querySelector("video")
+    );
+  }
+  return (
+    document.querySelector("#movie_player video.html5-main-video") ||
+    document.querySelector("video.html5-main-video") ||
+    document.querySelector("video")
+  );
+}
+
+// Capture the exact currently displayed video frame as a PNG download
+function captureVideoFrame(video, rawTitle, onComplete) {
+  if (!video || !video.videoWidth || !video.videoHeight) {
+    onComplete(false);
+    return;
+  }
+
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      onComplete(false);
+      return;
+    }
+
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    const title = sanitizeFilename(rawTitle);
+    const timestamp = formatFrameTimestamp(video.currentTime || 0);
+    const filename = `${title} [${timestamp}].png`;
+
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        onComplete(false);
+        return;
+      }
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      link.style.display = "none";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      onComplete(true);
+    }, "image/png");
+  } catch (err) {
+    console.error("YouTube Downloader: failed to capture frame", err);
+    onComplete(false);
+  }
+}
+
+// Style helper for pill buttons in the /watch action bar
+function createWatchActionButton(label, marginLeft = "4px") {
+  const btn = document.createElement("button");
+  btn.textContent = label;
+  btn.style.padding = "12px";
+  btn.style.marginLeft = marginLeft;
+  btn.style.borderRadius = "18px";
+  btn.style.background = "#f1f1f1";
+  btn.style.color = "#0f0f0f";
+  btn.style.border = "none";
+  btn.style.fontWeight = "500";
+  btn.style.cursor = "pointer";
+  btn.style.fontFamily = "Roboto, Arial, sans-serif";
+  btn.style.fontSize = "14px";
+  btn.style.transition = "background-color 0.2s";
+  btn.addEventListener("mouseover", () => btn.style.background = "#d9d9d9");
+  btn.addEventListener("mouseout", () => btn.style.background = "#f1f1f1");
+  return btn;
+}
+
 // Function to inject the download UI
 function injectDownloadButton() {
   const isShorts = window.location.pathname.startsWith("/shorts/");
@@ -28,8 +134,47 @@ function injectDownloadButton() {
       const container = document.createElement("div");
       container.className = "yt-dl-container-class";
       container.style.display = "flex";
-      container.style.justifyContent = "center";
-      container.style.marginBottom = "16px"; // Space below our button
+      container.style.flexDirection = "column";
+      container.style.alignItems = "center";
+      container.style.gap = "12px";
+      container.style.marginBottom = "16px"; // Space below our buttons
+
+      const frameCameraIcon = `
+        <svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24" fill="currentColor">
+          <path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"></path>
+        </svg>
+      `;
+
+      // Circular button to save the current video frame as a PNG
+      const frameBtn = document.createElement("button");
+      frameBtn.innerHTML = frameCameraIcon;
+      frameBtn.title = "Save Current Frame (PNG)";
+      frameBtn.style.display = "flex";
+      frameBtn.style.alignItems = "center";
+      frameBtn.style.justifyContent = "center";
+      frameBtn.style.background = "rgba(255, 255, 255, 0.1)";
+      frameBtn.style.color = "#ffffff";
+      frameBtn.style.border = "none";
+      frameBtn.style.cursor = "pointer";
+      frameBtn.style.width = "48px";
+      frameBtn.style.height = "48px";
+      frameBtn.style.borderRadius = "50%";
+      frameBtn.style.transition = "background-color 0.2s";
+
+      frameBtn.addEventListener("mouseover", () => frameBtn.style.background = "rgba(255, 255, 255, 0.2)");
+      frameBtn.addEventListener("mouseout", () => frameBtn.style.background = "rgba(255, 255, 255, 0.1)");
+      frameBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        const vid = getActiveVideo(renderer);
+        const titleEl = renderer.querySelector("h2.title, .ytShortsVideoTitleViewModelShortsVideoTitle");
+        const rawTitle = (titleEl && titleEl.textContent) || document.title.replace(/\s*-\s*YouTube$/, "");
+        captureVideoFrame(vid, rawTitle, (ok) => {
+          frameBtn.style.background = ok ? "rgba(46, 204, 113, 0.45)" : "rgba(231, 76, 60, 0.45)";
+          setTimeout(() => {
+            frameBtn.style.background = "rgba(255, 255, 255, 0.1)";
+          }, 1200);
+        });
+      });
 
       // Create a native-looking circular button with a download SVG icon
       const dl_btn = document.createElement("button");
@@ -65,6 +210,7 @@ function injectDownloadButton() {
         window.location.href = `ytdl:audio:none:${window.location.href}`;
       });
 
+      container.appendChild(frameBtn);
       container.appendChild(dl_btn);
 
       // Insert perfectly above the main Like button
@@ -128,25 +274,10 @@ function injectDownloadButton() {
     format_select.addEventListener("mouseout", () => format_select.style.background = "#f1f1f1");
 
     // Start Button
-    const startBtn = document.createElement("button");
-    startBtn.textContent = "[Set Start]";
-    startBtn.style.padding = "12px";
-    startBtn.style.marginLeft = "8px";
-    startBtn.style.borderRadius = "18px";
-    startBtn.style.background = "#f1f1f1";
-    startBtn.style.color = "#0f0f0f";
-    startBtn.style.border = "none";
-    startBtn.style.fontWeight = "500";
-    startBtn.style.cursor = "pointer";
-    startBtn.style.fontFamily = "Roboto, Arial, sans-serif";
-    startBtn.style.fontSize = "14px";
-    startBtn.style.transition = "background-color 0.2s";
-
+    const startBtn = createWatchActionButton("[Set Start]", "8px");
     let startTime = "";
-    startBtn.addEventListener("mouseover", () => startBtn.style.background = "#d9d9d9");
-    startBtn.addEventListener("mouseout", () => startBtn.style.background = "#f1f1f1");
     startBtn.addEventListener("click", () => {
-      const vid = document.querySelector("video");
+      const vid = getActiveVideo();
       if (vid) {
         startTime = Math.floor(vid.currentTime);
         startBtn.textContent = `Start: ${formatTime(startTime)}`;
@@ -154,25 +285,10 @@ function injectDownloadButton() {
     });
 
     // End Button
-    const endBtn = document.createElement("button");
-    endBtn.textContent = "[Set End]";
-    endBtn.style.padding = "12px";
-    endBtn.style.marginLeft = "4px";
-    endBtn.style.borderRadius = "18px";
-    endBtn.style.background = "#f1f1f1";
-    endBtn.style.color = "#0f0f0f";
-    endBtn.style.border = "none";
-    endBtn.style.fontWeight = "500";
-    endBtn.style.cursor = "pointer";
-    endBtn.style.fontFamily = "Roboto, Arial, sans-serif";
-    endBtn.style.fontSize = "14px";
-    endBtn.style.transition = "background-color 0.2s";
-
+    const endBtn = createWatchActionButton("[Set End]");
     let endTime = "";
-    endBtn.addEventListener("mouseover", () => endBtn.style.background = "#d9d9d9");
-    endBtn.addEventListener("mouseout", () => endBtn.style.background = "#f1f1f1");
     endBtn.addEventListener("click", () => {
-      const vid = document.querySelector("video");
+      const vid = getActiveVideo();
       if (vid) {
         endTime = Math.floor(vid.currentTime);
         endBtn.textContent = `End: ${formatTime(endTime)}`;
@@ -180,27 +296,28 @@ function injectDownloadButton() {
     });
 
     // Clear Button
-    const clearBtn = document.createElement("button");
-    clearBtn.textContent = "[Clear]";
-    clearBtn.style.padding = "12px";
-    clearBtn.style.marginLeft = "4px";
-    clearBtn.style.borderRadius = "18px";
-    clearBtn.style.background = "#f1f1f1";
-    clearBtn.style.color = "#0f0f0f";
-    clearBtn.style.border = "none";
-    clearBtn.style.fontWeight = "500";
-    clearBtn.style.cursor = "pointer";
-    clearBtn.style.fontFamily = "Roboto, Arial, sans-serif";
-    clearBtn.style.fontSize = "14px";
-    clearBtn.style.transition = "background-color 0.2s";
-
-    clearBtn.addEventListener("mouseover", () => clearBtn.style.background = "#d9d9d9");
-    clearBtn.addEventListener("mouseout", () => clearBtn.style.background = "#f1f1f1");
+    const clearBtn = createWatchActionButton("[Clear]");
     clearBtn.addEventListener("click", () => {
       startTime = "";
       endTime = "";
       startBtn.textContent = "[Set Start]";
       endBtn.textContent = "[Set End]";
+    });
+
+    // Save Current Frame Button (PNG)
+    const frameBtn = createWatchActionButton("[Save Frame]");
+    let frameResetTimer = null;
+    frameBtn.addEventListener("click", () => {
+      const vid = getActiveVideo();
+      const titleEl = document.querySelector("h1.ytd-watch-metadata yt-formatted-string");
+      const rawTitle = (titleEl && titleEl.textContent) || document.title.replace(/\s*-\s*YouTube$/, "");
+      captureVideoFrame(vid, rawTitle, (ok) => {
+        if (frameResetTimer) clearTimeout(frameResetTimer);
+        frameBtn.textContent = ok ? "Saved!" : "Failed";
+        frameResetTimer = setTimeout(() => {
+          frameBtn.textContent = "[Save Frame]";
+        }, 1500);
+      });
     });
 
     dl_btn.addEventListener("click", () => {
@@ -221,6 +338,7 @@ function injectDownloadButton() {
     container.appendChild(startBtn);
     container.appendChild(endBtn);
     container.appendChild(clearBtn);
+    container.appendChild(frameBtn);
     ownerContainer.appendChild(container);
   }
 }
