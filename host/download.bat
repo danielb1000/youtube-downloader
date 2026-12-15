@@ -75,6 +75,7 @@ if not exist "%~dp0yt-dlp.exe" (
 
 :: Set time range arguments
 set "TIME_ARGS="
+set "OUTPUT_SUFFIX="
 if not "%TIMERANGE%"=="none" (
     if not exist "%~dp0ffmpeg.exe" (
         echo Error: ffmpeg.exe is required to download specific time sections.
@@ -83,13 +84,45 @@ if not "%TIMERANGE%"=="none" (
         exit /b 1
     )
     set "TIME_ARGS=--download-sections "%TIMERANGE%" --force-keyframes-at-cuts"
+    call :build_time_suffix "%TIMERANGE%"
 )
 
 :: Run yt-dlp to download the video directly to the user's Downloads folder
-"%~dp0yt-dlp.exe" %FORMAT_ARGS% %TIME_ARGS% -o "%USERPROFILE%\Downloads\YouTubeDownloads\%%(title)s.%%(ext)s" "%URL%"
+"%~dp0yt-dlp.exe" %FORMAT_ARGS% %TIME_ARGS% -o "%USERPROFILE%\Downloads\YouTubeDownloads\%%(title).120B%OUTPUT_SUFFIX%.%%(ext)s" "%URL%"
 
 echo.
 echo ==============================================
 echo Download finished! Check your Downloads folder.
 echo ==============================================
 pause
+exit /b
+
+:build_time_suffix
+set "RAW_RANGE=%~1"
+if "%RAW_RANGE:~0,1%"=="*" set "RAW_RANGE=%RAW_RANGE:~1%"
+set "START_SEC="
+set "END_SEC="
+for /f "tokens=1,2 delims=-" %%S in ("%RAW_RANGE%") do (
+    set "START_SEC=%%S"
+    set "END_SEC=%%T"
+)
+if "%START_SEC%"=="" goto :eof
+if "%END_SEC%"=="" goto :eof
+call :format_sec "%START_SEC%" START_FMT
+call :format_sec "%END_SEC%" END_FMT
+set "OUTPUT_SUFFIX= [%START_FMT%-%END_FMT%]"
+goto :eof
+
+:format_sec
+set "SEC_VAL=%~1"
+if /i "%SEC_VAL%"=="inf" (
+    set "%~2=end"
+    goto :eof
+)
+set /a "MIN=%SEC_VAL% / 60"
+set /a "REM=%SEC_VAL% %% 60"
+if %REM% lss 10 (
+    set "REM=0%REM%"
+)
+set "%~2=%MIN%m%REM%s"
+goto :eof
